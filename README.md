@@ -16,7 +16,7 @@ Donezo is a mobile app for people who share a place. Everyone can see who is res
 
 | Role | What they do in version 1 |
 | --- | --- |
-| Manager | Creates the place and its tasks |
+| Admin | Creates the place and its tasks |
 | Member | Claims tasks and marks them done |
 
 A role belongs to a membership, not to a user. The same person can manage one place and be a regular member of another.

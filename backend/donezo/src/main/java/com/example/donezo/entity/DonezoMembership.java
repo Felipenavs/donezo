@@ -2,29 +2,34 @@ package com.example.donezo.entity;
 
 import com.example.donezo.entity.enums.Role;
 import jakarta.persistence.*;
-import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
-import lombok.Data;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.Setter;
 
 import java.util.UUID;
 
-@Data
+@Entity
+@Getter
+@Setter
 @Table(name = "membership")
 public class DonezoMembership {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
+    @Setter(AccessLevel.NONE)
     private UUID id;
 
     @NotNull
-    @NotEmpty
     @Enumerated(EnumType.STRING)
     private Role role;
 
-    @NotNull
+    @ManyToOne(optional = false, fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id")
     private DonezoUser user;
 
-    @NotNull
+    @ManyToOne(optional = false, fetch = FetchType.LAZY)
+    @JoinColumn(name = "place_id")
     private Place place;
 
 }

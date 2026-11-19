@@ -2,39 +2,47 @@ package com.example.donezo.entity;
 
 import com.example.donezo.entity.enums.TaskStatus;
 import jakarta.persistence.*;
-import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import lombok.Data;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.Setter;
 
 import java.time.LocalDateTime;
 
-@Data
+@Entity
+@Getter
+@Setter
 @Table
 public class Task {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Setter(AccessLevel.NONE)
     private Long id;
 
-    @NotNull
-    @NotEmpty
+    @NotBlank
     private String title;
 
     private String description;
 
+    @ManyToOne(optional = false, fetch = FetchType.LAZY)
+    @JoinColumn(name = "place_id")
+    private Place place;
+
     @NotNull
-    @NotEmpty
     @Enumerated(EnumType.STRING)
     private TaskStatus status;
 
-    @NotNull
+    @Column(insertable = false, updatable = false)
     private LocalDateTime createdAt;
-    @NotNull
-    private LocalDateTime updatedAt;
-    @NotNull
-    private LocalDateTime expiresAt;
-    @NotNull
+
+    @ManyToOne(optional = false, fetch = FetchType.LAZY)
+    @JoinColumn(name = "created_by_id")
     private DonezoUser createdBy;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "assigned_to_id")
     private DonezoUser assignedTo;
 
 }

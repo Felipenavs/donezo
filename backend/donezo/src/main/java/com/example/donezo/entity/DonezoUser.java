@@ -1,32 +1,30 @@
 package com.example.donezo.entity;
 
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
-import jakarta.validation.constraints.NotEmpty;
-import jakarta.validation.constraints.NotNull;
-import lombok.Data;
+import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.Setter;
 
 import java.util.UUID;
 
-@Data
+@Entity
+@Getter
+@Setter
 @Table(name = "app_user")
 public class DonezoUser {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
+    @Setter(AccessLevel.NONE)
     private UUID id;
 
-    @NotNull
-    @NotEmpty
+    @NotBlank
     private String username;
 
-    @NotNull
-    @NotEmpty
+    @NotBlank
     private String email;
 
-    @NotNull
-    @NotEmpty
+    @NotBlank
     private String passwordHash;
 }

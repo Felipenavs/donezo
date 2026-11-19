@@ -2,8 +2,6 @@ package com.example.donezo.entity.enums;
 
 public enum TaskStatus {
 
-    ASSIGNED,
+    TODO,
     COMPLETED,
-    CANCELED,
-    IN_PROGRESS
 }
