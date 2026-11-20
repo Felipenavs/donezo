@@ -3,6 +3,7 @@ package com.example.donezo.entity;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
@@ -21,8 +22,9 @@ public class Place {
     private UUID id;
 
     @NotBlank
+    @Size(min = 3, max = 255)
     private String name;
 
     @NotBlank
-    private String invitationCode;
+    private String inviteCode;
 }
