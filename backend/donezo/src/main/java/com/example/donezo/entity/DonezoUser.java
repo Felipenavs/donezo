@@ -21,11 +21,11 @@ public class DonezoUser {
     private UUID id;
 
     @NotBlank
-    @Size(min = 3, max = 100)
+    @Size(min = 2, max = 32)
     private String username;
 
     @NotBlank
-    @Size(min = 3, max = 254)
+    @Size(max = 254)
     private String email;
 
     @NotBlank
