@@ -3,6 +3,8 @@ package com.example.donezo.service.impl;
 import com.example.donezo.dto.LoginRequestDTO;
 import com.example.donezo.dto.RegisterRequestDTO;
 import com.example.donezo.dto.AuthResponseDTO;
+import com.example.donezo.exception.enums.DonezoError;
+import com.example.donezo.exception.DonezoException;
 import com.example.donezo.mapper.DonezoUserMapper;
 import com.example.donezo.repository.DonezoUserRepository;
 import com.example.donezo.service.AuthService;
@@ -29,13 +31,11 @@ public class AuthServiceImpl implements AuthService {
     public AuthResponseDTO register(RegisterRequestDTO request) {
 
         if(userRepository.existsByUserName(request.username())){
-            //TODO: CHANGE TO CUSTOM EXCEPTION
-            throw new RuntimeException("Username already exists");
+            throw new DonezoException(DonezoError.AUTH_USERNAME_ALREADY_TAKEN);
         }
 
         if(userRepository.existsByEmail(request.email())){
-            //TODO: CHANGE TO CUSTOM EXCEPTION
-            throw new RuntimeException("Email already exists");
+            throw new DonezoException(DonezoError.AUTH_EMAIL_ALREADY_TAKEN);
         }
 
         var passwordHashed = passwordEncoder.encode(request.password());
@@ -45,8 +45,7 @@ public class AuthServiceImpl implements AuthService {
         try{
             user = userRepository.saveAndFlush(user);
         }catch (DataIntegrityViolationException e){
-            //TODO: CHANGE TO CUSTOM EXCEPTION
-            throw new RuntimeException("Email or username already exists", e);
+            throw new DonezoException(DonezoError.AUTH_EMAIL_OR_USERNAME_ALREADY_TAKEN, e);
         }
 
         Jwt jwt = jwtService.generateJwt(user.getId().toString());
@@ -60,10 +59,10 @@ public class AuthServiceImpl implements AuthService {
 
         var user = userRepository
                 .findByUserName(request.username())
-                .orElseThrow(() -> new RuntimeException("Invalid username or password")); //TODO: CHANGE TO CUSTOM EXCEPTION
+                .orElseThrow(() -> new DonezoException(DonezoError.AUTH_INVALID_LOGIN_CREDENTIALS));
 
         if(!passwordEncoder.matches(request.password(), user.getPasswordHash())){
-            throw new RuntimeException("Invalid username or password"); //TODO: CHANGE TO CUSTOM EXCEPTION
+            throw new DonezoException(DonezoError.AUTH_INVALID_LOGIN_CREDENTIALS);
         }
 
         Jwt jwt = jwtService.generateJwt(user.getId().toString());
