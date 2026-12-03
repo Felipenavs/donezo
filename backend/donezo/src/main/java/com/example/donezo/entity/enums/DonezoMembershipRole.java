@@ -1,6 +1,6 @@
 package com.example.donezo.entity.enums;
 
-public enum Role {
+public enum DonezoMembershipRole {
 
     ADMIN,
     MEMBER

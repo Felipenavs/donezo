@@ -2,12 +2,12 @@
 
 Donezo is a mobile app for people who share a place. Everyone can see who is responsible for each chore, so nobody has to nag or keep the list in their head.
 
-> **Status:** early development. The backend has its entities and a Flyway-managed database schema; the first API endpoints come next. This README describes what version 1 will do, and it will grow as the project is built.
+> **Status:** early development. The backend has a Flyway-managed database schema, register and login with self-issued JWTs, and an endpoint to create a place. Joining a place comes next. This README describes what version 1 will do, and it will grow as the project is built.
 
 ## How it works
 
 1. Sign up and log in.
-2. Create a place. The creator becomes its admin.
+2. Create a place. The creator becomes its admin. A user can't create a place with the same name, ignoring case, as a place they already belong to.
 3. Other people join a place with an invite code.
 4. The admin creates a task and assigns it.
 5. A member claims the task and marks it done.
