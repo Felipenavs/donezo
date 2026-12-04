@@ -19,4 +19,5 @@ public interface MembershipRepository extends JpaRepository<Membership, UUID> {
     )
     boolean isUserMemberOfPlaceWithSameName(@Param("name") String name, @Param("userId") UUID userId);
 
+    boolean existsByUserIdAndPlaceId(UUID userId, UUID placeId);
 }

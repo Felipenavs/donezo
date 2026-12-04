@@ -20,6 +20,10 @@ public enum DonezoError {
 
     // PLACE ERROR CODES
     PLACE_NAME_AND_USER_COMBINATION_ALREADY_IN_USE(HttpStatus.CONFLICT, "A place with this name already exists among the user's places." ),
+
+    // MEMBERSHIP ERROR CODES
+    MEMBERSHIP_INVALID_INVITE_CODE(HttpStatus.BAD_REQUEST, "The code is invalid." ),
+    MEMBERSHIP_USER_IS_ALREADY_A_MEMBER(HttpStatus.CONFLICT, "The user is already a member of this place." ),
     ;
 
     private final HttpStatus status;
