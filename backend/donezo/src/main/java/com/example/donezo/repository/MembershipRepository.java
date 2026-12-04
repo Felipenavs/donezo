@@ -1,18 +1,18 @@
 package com.example.donezo.repository;
 
-import com.example.donezo.entity.DonezoMembership;
+import com.example.donezo.entity.Membership;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.UUID;
 
-public interface DonezoMembershipRepository extends JpaRepository<DonezoMembership, UUID> {
+public interface MembershipRepository extends JpaRepository<Membership, UUID> {
 
     @Query(
             """
                 SELECT COUNT(m) > 0 
-                FROM DonezoMembership m
+                FROM Membership m
                 WHERE m.user.id = :userId
                 AND LOWER(m.place.name) = LOWER(:name)
             """

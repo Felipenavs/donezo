@@ -2,13 +2,13 @@ package com.example.donezo.service.impl;
 
 import com.example.donezo.dto.PlaceCreateRequestDTO;
 import com.example.donezo.dto.PlaceResponseDTO;
-import com.example.donezo.entity.DonezoMembership;
+import com.example.donezo.entity.Membership;
 import com.example.donezo.entity.DonezoUser;
 import com.example.donezo.entity.Place;
-import com.example.donezo.entity.enums.DonezoMembershipRole;
+import com.example.donezo.entity.enums.MembershipRole;
 import com.example.donezo.exception.DonezoException;
 import com.example.donezo.exception.enums.DonezoError;
-import com.example.donezo.repository.DonezoMembershipRepository;
+import com.example.donezo.repository.MembershipRepository;
 import com.example.donezo.repository.DonezoUserRepository;
 import com.example.donezo.repository.PlaceRepository;
 import com.example.donezo.util.InviteCodeGenerator;
@@ -36,7 +36,7 @@ public class PlaceServiceImplTest {
     @Mock
     private PlaceRepository placeRepository;
     @Mock
-    private DonezoMembershipRepository membershipRepository;
+    private MembershipRepository membershipRepository;
     @Mock
     private DonezoUserRepository userRepository;
     @Mock
@@ -66,7 +66,7 @@ public class PlaceServiceImplTest {
     private ArgumentCaptor<Place> placeCaptor;
 
     @Captor
-    private ArgumentCaptor<DonezoMembership> membershipCaptor;
+    private ArgumentCaptor<Membership> membershipCaptor;
 
     @BeforeEach
     void setUp() {
@@ -105,9 +105,9 @@ public class PlaceServiceImplTest {
 
         // then: the creator became the place's admin
         verify(membershipRepository).save(membershipCaptor.capture());
-        DonezoMembership savedMembership = membershipCaptor.getValue();
+        Membership savedMembership = membershipCaptor.getValue();
         assertThat(savedMembership.getUser()).isSameAs(user);
-        assertThat(savedMembership.getRole()).isEqualTo(DonezoMembershipRole.ADMIN);
+        assertThat(savedMembership.getRole()).isEqualTo(MembershipRole.ADMIN);
         assertThat(savedMembership.getPlace()).isSameAs(savedPlace);
 
         // then: the response describes the saved place

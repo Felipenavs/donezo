@@ -2,14 +2,14 @@ package com.example.donezo.service.impl;
 
 import com.example.donezo.dto.PlaceCreateRequestDTO;
 import com.example.donezo.dto.PlaceResponseDTO;
-import com.example.donezo.entity.DonezoMembership;
+import com.example.donezo.entity.Membership;
 import com.example.donezo.entity.DonezoUser;
 import com.example.donezo.entity.Place;
-import com.example.donezo.entity.enums.DonezoMembershipRole;
+import com.example.donezo.entity.enums.MembershipRole;
 import com.example.donezo.exception.DonezoException;
 import com.example.donezo.exception.enums.DonezoError;
 import com.example.donezo.mapper.PlaceMapper;
-import com.example.donezo.repository.DonezoMembershipRepository;
+import com.example.donezo.repository.MembershipRepository;
 import com.example.donezo.repository.DonezoUserRepository;
 import com.example.donezo.repository.PlaceRepository;
 import com.example.donezo.service.PlaceService;
@@ -25,7 +25,7 @@ import java.util.UUID;
 public class PlaceServiceImpl implements PlaceService {
 
     private final PlaceRepository placeRepository;
-    private final DonezoMembershipRepository membershipRepository;
+    private final MembershipRepository membershipRepository;
     private final DonezoUserRepository userRepository;
     private final InviteCodeGenerator inviteCodeGenerator;
 
@@ -47,7 +47,7 @@ public class PlaceServiceImpl implements PlaceService {
         place.setInviteCode(generateUniqueInviteCode());
 
         place = placeRepository.save(place);
-        membershipRepository.save(DonezoMembership.createMembership(place, user, DonezoMembershipRole.ADMIN));
+        membershipRepository.save(Membership.createMembership(place, user, MembershipRole.ADMIN));
 
         return PlaceMapper.fromEntityToDTO(place);
     }

@@ -1,6 +1,6 @@
 package com.example.donezo.entity;
 
-import com.example.donezo.entity.enums.DonezoMembershipRole;
+import com.example.donezo.entity.enums.MembershipRole;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import lombok.AccessLevel;
@@ -13,7 +13,7 @@ import java.util.UUID;
 @Getter
 @Setter
 @Table(name = "membership")
-public class DonezoMembership {
+public class Membership {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -22,7 +22,7 @@ public class DonezoMembership {
 
     @NotNull
     @Enumerated(EnumType.STRING)
-    private DonezoMembershipRole role;
+    private MembershipRole role;
 
     @ManyToOne(optional = false, fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id")
@@ -32,8 +32,8 @@ public class DonezoMembership {
     @JoinColumn(name = "place_id")
     private Place place;
 
-    public static DonezoMembership createMembership(Place place, DonezoUser user, DonezoMembershipRole role) {
-        DonezoMembership membership = new DonezoMembership();
+    public static Membership createMembership(Place place, DonezoUser user, MembershipRole role) {
+        Membership membership = new Membership();
         membership.place = place;
         membership.user = user;
         membership.role = role;
