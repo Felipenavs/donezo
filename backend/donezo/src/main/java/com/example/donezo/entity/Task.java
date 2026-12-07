@@ -47,4 +47,14 @@ public class Task {
     @JoinColumn(name = "assigned_to")
     private DonezoUser assignedTo;
 
+    public static Task createTask(String title, String description, Place place, DonezoUser createdBy, DonezoUser assignedTo, TaskStatus taskStatus) {
+        Task task = new Task();
+        task.title = title;
+        task.description = description;
+        task.place = place;
+        task.createdBy = createdBy;
+        task.assignedTo = assignedTo;
+        task.status = taskStatus;
+        return task;
+    }
 }

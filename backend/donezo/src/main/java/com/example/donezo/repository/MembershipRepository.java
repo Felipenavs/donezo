@@ -1,10 +1,12 @@
 package com.example.donezo.repository;
 
 import com.example.donezo.entity.Membership;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Optional;
 import java.util.UUID;
 
 public interface MembershipRepository extends JpaRepository<Membership, UUID> {
@@ -20,4 +22,7 @@ public interface MembershipRepository extends JpaRepository<Membership, UUID> {
     boolean isUserMemberOfPlaceWithSameName(@Param("name") String name, @Param("userId") UUID userId);
 
     boolean existsByUserIdAndPlaceId(UUID userId, UUID placeId);
+
+    @EntityGraph(attributePaths = {"user", "place"})
+    Optional<Membership> findWithUserAndPlaceByUserIdAndPlaceId(UUID userId, UUID placeId);
 }

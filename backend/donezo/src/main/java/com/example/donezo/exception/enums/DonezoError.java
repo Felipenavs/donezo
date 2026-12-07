@@ -24,6 +24,8 @@ public enum DonezoError {
     // MEMBERSHIP ERROR CODES
     MEMBERSHIP_INVALID_INVITE_CODE(HttpStatus.BAD_REQUEST, "The code is invalid." ),
     MEMBERSHIP_USER_IS_ALREADY_A_MEMBER(HttpStatus.CONFLICT, "The user is already a member of this place." ),
+    MEMBERSHIP_FORBIDDEN_ACTION(HttpStatus.FORBIDDEN, "You can not perform this action." ),
+    MEMBERSHIP_ASSIGNEE_NOT_A_MEMBER(HttpStatus.BAD_REQUEST, "The user is not a member of this place." ),
     ;
 
     private final HttpStatus status;

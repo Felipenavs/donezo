@@ -6,6 +6,7 @@ import com.example.donezo.dto.PlaceResponseDTO;
 import com.example.donezo.exception.DonezoException;
 import com.example.donezo.exception.enums.DonezoError;
 import com.example.donezo.service.PlaceService;
+import com.example.donezo.service.TaskService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -43,6 +44,9 @@ public class PlaceControllerTest {
 
     @MockitoBean
     private PlaceService placeService;
+
+    @MockitoBean
+    private TaskService taskService;
 
     private static final String USER_ID = "11111111-1111-1111-1111-111111111111";
     private static final String PLACE_ID = "21111111-1111-1111-1111-111111111111";
