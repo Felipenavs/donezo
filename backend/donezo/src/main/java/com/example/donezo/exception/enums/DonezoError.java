@@ -10,6 +10,7 @@ public enum DonezoError {
     VALIDATION_FAILED(HttpStatus.BAD_REQUEST, "One or more fields contain invalid values."),
     INVALID_REQUEST_BODY(HttpStatus.BAD_REQUEST, "Request body is missing, malformed, or contains invalid data."),
     INTERNAL_SERVER_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected error occurred."),
+    INVALID_PARAMETER(HttpStatus.BAD_REQUEST, "The path parameter is invalid." ),
 
     // AUTH ERROR CODES
     AUTH_USERNAME_ALREADY_TAKEN(HttpStatus.CONFLICT, "The username already exists"),

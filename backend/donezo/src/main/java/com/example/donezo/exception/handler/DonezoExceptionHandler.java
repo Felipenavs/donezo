@@ -1,6 +1,7 @@
 package com.example.donezo.exception.handler;
 import com.example.donezo.exception.DonezoException;
 import com.example.donezo.exception.enums.DonezoError;
+import org.springframework.beans.TypeMismatchException;
 import org.springframework.context.MessageSourceResolvable;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
@@ -91,7 +92,7 @@ public class DonezoExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
 
-    // Invalid or unreadable request body
+    // Invalid path parameter
     @Override
     protected ResponseEntity<Object> handleHttpMessageNotReadable(
             HttpMessageNotReadableException ex,
@@ -104,8 +105,18 @@ public class DonezoExceptionHandler extends ResponseEntityExceptionHandler {
         return ResponseEntity.status(status).headers(headers).body(problem);
     }
 
+    // Invalid or unreadable request body
+    @Override
+    protected ResponseEntity<Object> handleTypeMismatch(
+            TypeMismatchException ex,
+            HttpHeaders headers,
+            HttpStatusCode status,
+            WebRequest request) {
 
+        ProblemDetail problem = createProblem(DonezoError.INVALID_PARAMETER);
 
+        return ResponseEntity.status(status).headers(headers).body(problem);
+    }
 
 
     private ProblemDetail createProblem(DonezoError error) {
