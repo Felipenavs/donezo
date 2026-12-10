@@ -1,10 +1,13 @@
 package com.example.donezo.service;
 
 import com.example.donezo.dto.TaskCreateRequestDTO;
-import com.example.donezo.dto.TaskCreateResponseDTO;
+import com.example.donezo.dto.TaskResponseDTO;
+import com.example.donezo.dto.TaskUpdateAssigneeDTO;
 
 import java.util.UUID;
 
 public interface TaskService {
-    TaskCreateResponseDTO createTask(TaskCreateRequestDTO request, UUID placeId, UUID userId);
+
+    TaskResponseDTO createTask(TaskCreateRequestDTO request, UUID placeId, UUID userId);
+    TaskResponseDTO updateAssignee(TaskUpdateAssigneeDTO request, UUID placeId, Long taskId, UUID userId);
 }

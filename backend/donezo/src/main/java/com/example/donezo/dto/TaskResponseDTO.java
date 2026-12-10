@@ -4,9 +4,10 @@ import com.example.donezo.entity.enums.TaskStatus;
 
 import java.time.Instant;
 
-public record TaskCreateResponseDTO(
+public record TaskResponseDTO(
         long id,
         String title,
+        String description,
         TaskStatus status,
         Instant createdAt,
         UserTaskDTO createdBy,

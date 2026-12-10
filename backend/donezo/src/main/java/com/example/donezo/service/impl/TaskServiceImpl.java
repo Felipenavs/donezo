@@ -1,7 +1,8 @@
 package com.example.donezo.service.impl;
 
 import com.example.donezo.dto.TaskCreateRequestDTO;
-import com.example.donezo.dto.TaskCreateResponseDTO;
+import com.example.donezo.dto.TaskResponseDTO;
+import com.example.donezo.dto.TaskUpdateAssigneeDTO;
 import com.example.donezo.entity.DonezoUser;
 import com.example.donezo.entity.Membership;
 import com.example.donezo.entity.Task;
@@ -28,7 +29,7 @@ public class TaskServiceImpl implements TaskService {
 
     @Override
     @Transactional
-    public TaskCreateResponseDTO createTask(TaskCreateRequestDTO request, UUID placeId, UUID userId) {
+    public TaskResponseDTO createTask(TaskCreateRequestDTO request, UUID placeId, UUID userId) {
 
         //check the requesting user is a member of the place
         Membership adminMembership = membershipRepository
@@ -46,7 +47,7 @@ public class TaskServiceImpl implements TaskService {
 
             //check the assigned user is a member of the place
             Membership assignedToMembership = membershipRepository
-                    .findWithUserAndPlaceByUserIdAndPlaceId(request.assignedToId(), placeId)
+                    .findWithUserByUserIdAndPlaceId(request.assignedToId(), placeId)
                     .orElseThrow(() -> new DonezoException(DonezoError.MEMBERSHIP_ASSIGNEE_NOT_A_MEMBER));
 
             assignedTo = assignedToMembership.getUser();
@@ -63,6 +64,38 @@ public class TaskServiceImpl implements TaskService {
         );
 
         task = taskRepository.save(task);
-        return TaskMapper.fromEntityToCreateResponseDTO(task);
+        return TaskMapper.fromEntityToResponseDTO(task);
     }
+
+    @Override
+    @Transactional
+    public TaskResponseDTO updateAssignee(TaskUpdateAssigneeDTO request, UUID placeId, Long taskId, UUID userId) {
+
+        //check the requesting user is a member of the place
+        Membership adminMembership = membershipRepository
+                .findWithUserByUserIdAndPlaceId(userId, placeId)
+                .orElseThrow(() -> new DonezoException(DonezoError.MEMBERSHIP_FORBIDDEN_ACTION));
+
+        //check the requesting user is an Admin of the place
+        if(adminMembership.getRole() != MembershipRole.ADMIN){
+            throw new DonezoException(DonezoError.MEMBERSHIP_FORBIDDEN_ACTION);
+        }
+
+        Task task = taskRepository.findWithCreatedAndAssigneeByIdAndPlaceId(taskId, placeId)
+                .orElseThrow(()-> new DonezoException(DonezoError.TASK_NOT_FOUND));
+
+        //check task is not completed
+        if(task.getStatus() == TaskStatus.COMPLETED){
+            throw new DonezoException(DonezoError.TASK_ALREADY_COMPLETED);
+        }
+
+        //check the assigned user is a member of the place
+        Membership assignedToMembership = membershipRepository
+                .findWithUserByUserIdAndPlaceId(request.assignedToId(), placeId)
+                .orElseThrow(() -> new DonezoException(DonezoError.MEMBERSHIP_ASSIGNEE_NOT_A_MEMBER));
+
+        task.setAssignedTo(assignedToMembership.getUser());
+        return TaskMapper.fromEntityToResponseDTO(task);
+    }
+
 }

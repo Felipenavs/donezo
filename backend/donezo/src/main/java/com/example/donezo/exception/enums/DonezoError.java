@@ -27,6 +27,10 @@ public enum DonezoError {
     MEMBERSHIP_USER_IS_ALREADY_A_MEMBER(HttpStatus.CONFLICT, "The user is already a member of this place." ),
     MEMBERSHIP_FORBIDDEN_ACTION(HttpStatus.FORBIDDEN, "You can not perform this action." ),
     MEMBERSHIP_ASSIGNEE_NOT_A_MEMBER(HttpStatus.BAD_REQUEST, "The user is not a member of this place." ),
+
+    //TASK ERROR CODES
+    TASK_NOT_FOUND(HttpStatus.NOT_FOUND, "The task could not be found." ),
+    TASK_ALREADY_COMPLETED(HttpStatus.CONFLICT, "Can't modify a task marked as completed." ),
     ;
 
     private final HttpStatus status;

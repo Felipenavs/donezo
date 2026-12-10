@@ -25,4 +25,7 @@ public interface MembershipRepository extends JpaRepository<Membership, UUID> {
 
     @EntityGraph(attributePaths = {"user", "place"})
     Optional<Membership> findWithUserAndPlaceByUserIdAndPlaceId(UUID userId, UUID placeId);
+
+    @EntityGraph(attributePaths = {"user"})
+    Optional<Membership> findWithUserByUserIdAndPlaceId(UUID userId, UUID placeId);
 }

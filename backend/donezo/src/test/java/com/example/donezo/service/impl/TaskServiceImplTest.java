@@ -100,7 +100,7 @@ public class TaskServiceImplTest {
         when(membershipRepository.findWithUserAndPlaceByUserIdAndPlaceId(ADMIN_ID, PLACE_ID))
                 .thenReturn(Optional.of(adminMembership));
 
-        when(membershipRepository.findWithUserAndPlaceByUserIdAndPlaceId(MEMBER_ID, PLACE_ID))
+        when(membershipRepository.findWithUserByUserIdAndPlaceId(MEMBER_ID, PLACE_ID))
                 .thenReturn(Optional.of(memberMembership));
         when(taskRepository.save(any(Task.class))).thenAnswer(i -> {
             Task task = i.getArgument(0);
@@ -137,7 +137,7 @@ public class TaskServiceImplTest {
         assertThat(res.assignedTo().username()).isEqualTo(MEMBER_USERNAME);
 
         verify(membershipRepository).findWithUserAndPlaceByUserIdAndPlaceId(ADMIN_ID, PLACE_ID);
-        verify(membershipRepository).findWithUserAndPlaceByUserIdAndPlaceId(MEMBER_ID, PLACE_ID);
+        verify(membershipRepository).findWithUserByUserIdAndPlaceId(MEMBER_ID, PLACE_ID);
     }
 
     @Test
@@ -224,7 +224,7 @@ public class TaskServiceImplTest {
         when(membershipRepository.findWithUserAndPlaceByUserIdAndPlaceId(ADMIN_ID, PLACE_ID))
                 .thenReturn(Optional.of(adminMembership));
 
-        when(membershipRepository.findWithUserAndPlaceByUserIdAndPlaceId(MEMBER_ID, PLACE_ID))
+        when(membershipRepository.findWithUserByUserIdAndPlaceId(MEMBER_ID, PLACE_ID))
                 .thenReturn(Optional.empty());
 
         var ex = assertThrows(DonezoException.class,
@@ -233,7 +233,7 @@ public class TaskServiceImplTest {
         assertThat(ex.getError()).isEqualTo(DonezoError.MEMBERSHIP_ASSIGNEE_NOT_A_MEMBER);
         verify(taskRepository, never()).save(any(Task.class));
         verify(membershipRepository).findWithUserAndPlaceByUserIdAndPlaceId(ADMIN_ID, PLACE_ID);
-        verify(membershipRepository).findWithUserAndPlaceByUserIdAndPlaceId(MEMBER_ID, PLACE_ID);
+        verify(membershipRepository).findWithUserByUserIdAndPlaceId(MEMBER_ID, PLACE_ID);
         verifyNoMoreInteractions(membershipRepository);
     }
 }

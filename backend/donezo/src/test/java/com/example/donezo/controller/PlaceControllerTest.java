@@ -80,8 +80,8 @@ public class PlaceControllerTest {
     Place place;
     TaskCreateRequestDTO taskCreateRequestDTO;
     TaskCreateRequestDTO taskCreateRequestWithNoAssigneeDTO;
-    TaskCreateResponseDTO taskCreateResponseDTO;
-    TaskCreateResponseDTO taskCreateResponseWithNoAssigneeDTO;
+    TaskResponseDTO taskResponseDTO;
+    TaskResponseDTO taskResponseWithNoAssigneeDTO;
 
 
     private static final String CREATE_PLACE_REQUEST = """
@@ -134,16 +134,20 @@ public class PlaceControllerTest {
 
         taskCreateRequestDTO = new TaskCreateRequestDTO(TASK_TITLE, TASK_DESCRIPTION, MEMBER_ID);
         taskCreateRequestWithNoAssigneeDTO = new TaskCreateRequestDTO(TASK_TITLE, TASK_DESCRIPTION, null);
-        taskCreateResponseDTO = new TaskCreateResponseDTO(TASK_ID,
+        taskResponseDTO = new TaskResponseDTO(
+                TASK_ID,
                 TASK_TITLE,
+                TASK_DESCRIPTION,
                 TASK_STATUS,
                 CREATED_AT,
                 new UserTaskDTO(adminUser.getId().toString(), adminUser.getUsername()),
                 new UserTaskDTO(memberUser.getId().toString(), memberUser.getUsername())
         );
 
-        taskCreateResponseWithNoAssigneeDTO = new TaskCreateResponseDTO(TASK_ID,
+        taskResponseWithNoAssigneeDTO = new TaskResponseDTO(
+                TASK_ID,
                 TASK_TITLE,
+                TASK_DESCRIPTION,
                 TASK_STATUS,
                 CREATED_AT,
                 new UserTaskDTO(adminUser.getId().toString(), adminUser.getUsername()),
@@ -333,7 +337,7 @@ public class PlaceControllerTest {
     void createTask_whenValidRequestAndPlaceIdWithToken_returns201() throws Exception {
         //given
         when(taskService.createTask(any(TaskCreateRequestDTO.class), any(UUID.class), any(UUID.class)))
-                .thenReturn(taskCreateResponseDTO);
+                .thenReturn(taskResponseDTO);
 
         //when + then
         mockMvc.perform(post("/places/{placeId}/tasks", PLACE_ID)
@@ -343,6 +347,7 @@ public class PlaceControllerTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(TASK_ID))
                 .andExpect(jsonPath("$.title").value(TASK_TITLE))
+                .andExpect(jsonPath("$.description").value(TASK_DESCRIPTION))
                 .andExpect(jsonPath("$.status").value(TASK_STATUS.toString()))
                 .andExpect(jsonPath("$.createdAt").value(CREATED_AT.toString()))
                 .andExpect(jsonPath("$.createdBy.id").value(ADMIN_ID.toString()))
@@ -358,7 +363,7 @@ public class PlaceControllerTest {
     void createTask_whenValidRequestAndPlaceIdWithTokenAndNoAssignee_returns201() throws Exception {
         //given
         when(taskService.createTask(any(TaskCreateRequestDTO.class), any(UUID.class), any(UUID.class)))
-                .thenReturn(taskCreateResponseWithNoAssigneeDTO);
+                .thenReturn(taskResponseWithNoAssigneeDTO);
 
         //when + then
         mockMvc.perform(post("/places/{placeId}/tasks", PLACE_ID)
@@ -368,6 +373,7 @@ public class PlaceControllerTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(TASK_ID))
                 .andExpect(jsonPath("$.title").value(TASK_TITLE))
+                .andExpect(jsonPath("$.description").value(TASK_DESCRIPTION))
                 .andExpect(jsonPath("$.status").value(TASK_STATUS.toString()))
                 .andExpect(jsonPath("$.createdAt").value(CREATED_AT.toString()))
                 .andExpect(jsonPath("$.createdBy.id").value(ADMIN_ID.toString()))
@@ -439,7 +445,7 @@ public class PlaceControllerTest {
 
 
         when(taskService.createTask(any(TaskCreateRequestDTO.class), any(UUID.class), any(UUID.class)))
-                .thenReturn(taskCreateResponseDTO);
+                .thenReturn(taskResponseDTO);
 
         mockMvc.perform(post("/places/{placeId}/tasks", PLACE_ID)
                 .contentType(MediaType.APPLICATION_JSON)
