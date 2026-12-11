@@ -1,6 +1,7 @@
 package com.example.donezo.service.impl;
 
 import com.example.donezo.dto.TaskCreateRequestDTO;
+import com.example.donezo.dto.TaskUpdateAssigneeDTO;
 import com.example.donezo.entity.DonezoUser;
 import com.example.donezo.entity.Membership;
 import com.example.donezo.entity.Place;
@@ -46,6 +47,7 @@ public class TaskServiceImplTest {
     private static final UUID PLACE_ID = UUID.fromString("31111111-1111-1111-1111-111111111111");
     private static final UUID ADMIN_ID = UUID.fromString("11111111-1111-1111-1111-111111111111");
     private static final UUID MEMBER_ID = UUID.fromString("21111111-1111-1111-1111-111111111111");
+    private static final UUID MEMBER_2_ID = UUID.fromString("91111111-1111-1111-1111-111111111111");
 
     private static final String ADMIN_USERNAME = "admin-username";
     private static final String MEMBER_USERNAME = "member-username";
@@ -56,11 +58,16 @@ public class TaskServiceImplTest {
     private static final String TASK_DESCRIPTION = "Limpiar cocina y las ollas tambien";
     private static final TaskStatus TASK_STATUS = TaskStatus.TODO;
 
+    DonezoUser member2;
     Membership adminMembership;
     Membership memberMembership;
+    Membership member2Membership;
     Place place;
+    Task task;
     TaskCreateRequestDTO request;
     TaskCreateRequestDTO requestWithoutAssignee;
+        TaskUpdateAssigneeDTO taskUpdateAssignee;
+
 
     @BeforeEach
     void setUp() {
@@ -72,6 +79,11 @@ public class TaskServiceImplTest {
         DonezoUser memberUser = new DonezoUser();
         memberUser.setUsername(MEMBER_USERNAME);
         ReflectionTestUtils.setField(memberUser, "id", MEMBER_ID);
+
+        member2 = new DonezoUser();
+        ReflectionTestUtils.setField(member2, "id", MEMBER_2_ID);
+        member2.setUsername("member2-username");
+        member2.setEmail("member2-email");
 
         place = new Place();
         ReflectionTestUtils.setField(place, "id", PLACE_ID);
@@ -86,8 +98,25 @@ public class TaskServiceImplTest {
         memberMembership.setUser(memberUser);
         memberMembership.setPlace(place);
 
+        member2Membership = new Membership();
+        member2Membership.setRole(MembershipRole.MEMBER);
+        member2Membership.setUser(member2);
+        member2Membership.setPlace(place);
+
         request = new TaskCreateRequestDTO(TASK_TITLE, TASK_DESCRIPTION, MEMBER_ID);
         requestWithoutAssignee = new TaskCreateRequestDTO(TASK_TITLE, TASK_DESCRIPTION, null);
+
+        task = new Task();
+        ReflectionTestUtils.setField(task, "id", TASK_ID);
+        task.setTitle(TASK_TITLE);
+        task.setDescription(TASK_DESCRIPTION);
+        task.setStatus(TASK_STATUS);
+        task.setPlace(place);
+        task.setCreatedBy(adminUser);
+        task.setAssignedTo(memberUser);
+
+        taskUpdateAssignee = new TaskUpdateAssigneeDTO(MEMBER_2_ID);
+
     }
 
 
@@ -236,4 +265,142 @@ public class TaskServiceImplTest {
         verify(membershipRepository).findWithUserByUserIdAndPlaceId(MEMBER_ID, PLACE_ID);
         verifyNoMoreInteractions(membershipRepository);
     }
+
+    @Test
+    @DisplayName("updateAssignee: admin reassigns the task to another member -> the task and the response show the new assignee")
+    void updateAssignee_whenSuccess_updatesTaskAssignee() {
+
+        //given
+        when(membershipRepository.findWithUserByUserIdAndPlaceId(ADMIN_ID, PLACE_ID))
+                .thenReturn(Optional.of(adminMembership));
+
+        when(taskRepository.findWithCreatedAndAssigneeByIdAndPlaceId(TASK_ID, PLACE_ID))
+                .thenReturn(Optional.of(task));
+
+        when(membershipRepository.findWithUserByUserIdAndPlaceId(MEMBER_2_ID, PLACE_ID))
+                .thenReturn(Optional.of(member2Membership));
+
+        //when
+        var res = taskService.updateAssignee(taskUpdateAssignee, PLACE_ID, TASK_ID,  ADMIN_ID);
+
+        //then
+        assertThat(task.getAssignedTo()).isSameAs(member2);
+        assertThat(task.getCreatedBy()).isSameAs(adminMembership.getUser());
+        assertThat(res.id()).isEqualTo(TASK_ID);
+        assertThat(res.title()).isEqualTo(TASK_TITLE);
+        assertThat(res.description()).isEqualTo(TASK_DESCRIPTION);
+        assertThat(res.status()).isEqualTo(TASK_STATUS);
+        assertThat(res.createdBy().id()).isEqualTo(ADMIN_ID.toString());
+        assertThat(res.createdBy().username()).isEqualTo(ADMIN_USERNAME);
+        assertThat(res.assignedTo().id()).isEqualTo(MEMBER_2_ID.toString());
+        assertThat(res.assignedTo().username()).isEqualTo(member2.getUsername());
+    }
+
+    @Test
+    @DisplayName("updateAssignee: requesting user not a member (or place does not exist) -> MEMBERSHIP_FORBIDDEN_ACTION and the task is never loaded")
+    void updateAssignee_whenRequestingUserNotMember_throwsForbiddenAction() {
+
+        //given
+        when(membershipRepository.findWithUserByUserIdAndPlaceId(ADMIN_ID, PLACE_ID))
+                .thenReturn(Optional.empty());
+
+        //when
+        var ex = assertThrows(DonezoException.class,
+                () -> taskService.updateAssignee(taskUpdateAssignee, PLACE_ID, TASK_ID, ADMIN_ID));
+
+        //then
+        assertThat(ex.getError()).isEqualTo(DonezoError.MEMBERSHIP_FORBIDDEN_ACTION);
+        verify(membershipRepository).findWithUserByUserIdAndPlaceId(ADMIN_ID, PLACE_ID);
+        verifyNoMoreInteractions(membershipRepository);
+        verifyNoInteractions(taskRepository);
+    }
+
+    @Test
+    @DisplayName("updateAssignee: requesting user is a MEMBER, not an ADMIN -> MEMBERSHIP_FORBIDDEN_ACTION and the task is never loaded")
+    void updateAssignee_whenRequestingUserNotAdmin_throwsForbiddenAction() {
+
+        //given
+        when(membershipRepository.findWithUserByUserIdAndPlaceId(MEMBER_ID, PLACE_ID))
+                .thenReturn(Optional.of(memberMembership));
+
+        //when
+        var ex = assertThrows(DonezoException.class,
+                () -> taskService.updateAssignee(taskUpdateAssignee, PLACE_ID, TASK_ID, MEMBER_ID));
+
+        //then
+        assertThat(ex.getError()).isEqualTo(DonezoError.MEMBERSHIP_FORBIDDEN_ACTION);
+        verify(membershipRepository).findWithUserByUserIdAndPlaceId(MEMBER_ID, PLACE_ID);
+        verifyNoMoreInteractions(membershipRepository);
+        verifyNoInteractions(taskRepository);
+    }
+
+    @Test
+    @DisplayName("updateAssignee: task not found in the place -> TASK_NOT_FOUND and no assignee lookup")
+    void updateAssignee_whenTaskNotFound_throwsTaskNotFound() {
+
+        //given
+        when(membershipRepository.findWithUserByUserIdAndPlaceId(ADMIN_ID, PLACE_ID))
+                .thenReturn(Optional.of(adminMembership));
+
+        when(taskRepository.findWithCreatedAndAssigneeByIdAndPlaceId(TASK_ID, PLACE_ID))
+                .thenReturn(Optional.empty());
+
+        //when
+        var ex = assertThrows(DonezoException.class,
+                () -> taskService.updateAssignee(taskUpdateAssignee, PLACE_ID, TASK_ID, ADMIN_ID));
+
+        //then
+        assertThat(ex.getError()).isEqualTo(DonezoError.TASK_NOT_FOUND);
+        verify(membershipRepository).findWithUserByUserIdAndPlaceId(ADMIN_ID, PLACE_ID);
+        verifyNoMoreInteractions(membershipRepository);
+    }
+
+    @Test
+    @DisplayName("updateAssignee: task is COMPLETED -> TASK_ALREADY_COMPLETED, no assignee lookup and the assignee is unchanged")
+    void updateAssignee_whenTaskCompleted_throwsTaskAlreadyCompleted() {
+
+        //given
+        task.setStatus(TaskStatus.COMPLETED);
+        when(membershipRepository.findWithUserByUserIdAndPlaceId(ADMIN_ID, PLACE_ID))
+                .thenReturn(Optional.of(adminMembership));
+
+        when(taskRepository.findWithCreatedAndAssigneeByIdAndPlaceId(TASK_ID, PLACE_ID))
+                .thenReturn(Optional.of(task));
+
+        //when
+        var ex = assertThrows(DonezoException.class,
+                () -> taskService.updateAssignee(taskUpdateAssignee, PLACE_ID, TASK_ID, ADMIN_ID));
+
+        //then
+        assertThat(ex.getError()).isEqualTo(DonezoError.TASK_ALREADY_COMPLETED);
+        assertThat(task.getAssignedTo()).isSameAs(memberMembership.getUser());
+        verify(membershipRepository).findWithUserByUserIdAndPlaceId(ADMIN_ID, PLACE_ID);
+        verifyNoMoreInteractions(membershipRepository);
+    }
+
+    @Test
+    @DisplayName("updateAssignee: new assignee not a member of the place -> MEMBERSHIP_ASSIGNEE_NOT_A_MEMBER and the assignee is unchanged")
+    void updateAssignee_whenAssigneeNotMember_throwsAssigneeNotMember() {
+
+        //given
+        when(membershipRepository.findWithUserByUserIdAndPlaceId(ADMIN_ID, PLACE_ID))
+                .thenReturn(Optional.of(adminMembership));
+
+        when(taskRepository.findWithCreatedAndAssigneeByIdAndPlaceId(TASK_ID, PLACE_ID))
+                .thenReturn(Optional.of(task));
+
+        when(membershipRepository.findWithUserByUserIdAndPlaceId(MEMBER_2_ID, PLACE_ID))
+                .thenReturn(Optional.empty());
+
+        //when
+        var ex = assertThrows(DonezoException.class,
+                () -> taskService.updateAssignee(taskUpdateAssignee, PLACE_ID, TASK_ID, ADMIN_ID));
+
+        assertThat(ex.getError()).isEqualTo(DonezoError.MEMBERSHIP_ASSIGNEE_NOT_A_MEMBER);
+        assertThat(task.getAssignedTo()).isSameAs(memberMembership.getUser());
+    }
+
+
+
+
 }
