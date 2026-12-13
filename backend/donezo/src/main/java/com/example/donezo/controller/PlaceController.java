@@ -50,4 +50,14 @@ public class PlaceController {
         TaskResponseDTO res = taskService.updateAssignee(request, placeId, taskId, userId);
         return ResponseEntity.status(HttpStatus.OK).body(res);
     }
+
+    @DeleteMapping("/{placeId}/tasks/{taskId}/assignee")
+    public ResponseEntity<TaskResponseDTO> unassignTask(@PathVariable("placeId") UUID placeId,
+                                                        @PathVariable("taskId") Long taskId,
+                                                        @AuthenticationPrincipal Jwt jwt)  {
+
+        UUID userId = UUID.fromString(jwt.getSubject());
+        TaskResponseDTO res = taskService.unassignTask(placeId, taskId, userId);
+        return ResponseEntity.status(HttpStatus.OK).body(res);
+    }
 }

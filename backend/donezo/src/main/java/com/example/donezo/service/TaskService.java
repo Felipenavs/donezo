@@ -10,4 +10,5 @@ public interface TaskService {
 
     TaskResponseDTO createTask(TaskCreateRequestDTO request, UUID placeId, UUID userId);
     TaskResponseDTO updateAssignee(TaskUpdateAssigneeDTO request, UUID placeId, Long taskId, UUID userId);
+    TaskResponseDTO unassignTask(UUID placeId, Long taskId, UUID userId);
 }

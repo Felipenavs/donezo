@@ -98,4 +98,29 @@ public class TaskServiceImpl implements TaskService {
         return TaskMapper.fromEntityToResponseDTO(task);
     }
 
+    @Override
+    @Transactional
+    public TaskResponseDTO unassignTask(UUID placeId, Long taskId, UUID userId) {
+
+        //check the requesting user is a member of the place
+        Membership adminMembership = membershipRepository
+                .findByUserIdAndPlaceId(userId, placeId)
+                .orElseThrow(() -> new DonezoException(DonezoError.MEMBERSHIP_FORBIDDEN_ACTION));
+
+        //check the requesting user is an Admin of the place
+        if(adminMembership.getRole() != MembershipRole.ADMIN){
+            throw new DonezoException(DonezoError.MEMBERSHIP_FORBIDDEN_ACTION);
+        }
+
+        Task task = taskRepository.findWithCreatorByIdAndPlaceId(taskId, placeId)
+                .orElseThrow(()-> new DonezoException(DonezoError.TASK_NOT_FOUND));
+
+        //check task is not completed
+        if(task.getStatus() == TaskStatus.COMPLETED){
+            throw new DonezoException(DonezoError.TASK_ALREADY_COMPLETED);
+        }
+
+        task.setAssignedTo(null);
+        return TaskMapper.fromEntityToResponseDTO(task);
+    }
 }
