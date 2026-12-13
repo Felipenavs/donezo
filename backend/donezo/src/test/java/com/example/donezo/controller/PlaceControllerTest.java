@@ -27,6 +27,8 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultMatcher;
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -38,6 +40,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(controllers = PlaceController.class)
@@ -75,15 +79,6 @@ public class PlaceControllerTest {
     private static final TaskStatus TASK_STATUS = TaskStatus.TODO;
     private static final Instant CREATED_AT = Instant.parse("2026-01-01T10:00:00Z");
 
-    Membership adminMembership;
-    Membership memberMembership;
-    Place place;
-    TaskCreateRequestDTO taskCreateRequestDTO;
-    TaskCreateRequestDTO taskCreateRequestWithNoAssigneeDTO;
-    TaskResponseDTO taskResponseDTO;
-    TaskResponseDTO taskResponseWithNoAssigneeDTO;
-
-
     private static final String CREATE_PLACE_REQUEST = """
             {
             "name": "Casa"
@@ -105,6 +100,21 @@ public class PlaceControllerTest {
             "assignedToId": null
             }
             """.formatted(TASK_TITLE, TASK_DESCRIPTION);
+
+    private static final String UPDATE_ASSIGNEE_REQUEST = """
+            {
+            "assignedToId": "%s"
+            }
+            """;
+
+    Membership adminMembership;
+    Membership memberMembership;
+    Place place;
+    TaskCreateRequestDTO taskCreateRequestDTO;
+    TaskCreateRequestDTO taskCreateRequestWithNoAssigneeDTO;
+    TaskResponseDTO taskResponseDTO;
+    TaskResponseDTO taskResponseWithNoAssigneeDTO;
+    TaskUpdateAssigneeDTO taskUpdateAssigneeDTO;
 
     @BeforeEach
     void setUp() {
@@ -153,6 +163,8 @@ public class PlaceControllerTest {
                 new UserTaskDTO(adminUser.getId().toString(), adminUser.getUsername()),
                 null
         );
+
+        taskUpdateAssigneeDTO = new TaskUpdateAssigneeDTO(USER_ID);
     }
 
     @Test
@@ -448,15 +460,15 @@ public class PlaceControllerTest {
                 .thenReturn(taskResponseDTO);
 
         mockMvc.perform(post("/places/{placeId}/tasks", PLACE_ID)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("""
-                        {
-                        "title": "  Task title  ",
-                        "description": "  ",
-                        "assignedToId": null
-                        }
-                        """)
-                .with(jwt().jwt(j -> j.subject(MEMBER_ID.toString()))))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                "title": "  Task title  ",
+                                "description": "  ",
+                                "assignedToId": null
+                                }
+                                """)
+                        .with(jwt().jwt(j -> j.subject(MEMBER_ID.toString()))))
                 .andExpect(status().isCreated());
 
         ArgumentCaptor<TaskCreateRequestDTO> captor = ArgumentCaptor.forClass(TaskCreateRequestDTO.class);
@@ -522,7 +534,7 @@ public class PlaceControllerTest {
                                 "title "Task Title   }
                                 """,
                         "INVALID_REQUEST_BODY"
-                        ),
+                ),
                 Arguments.of("AssignedTo is not an UUID",
                         """
                                 {
@@ -550,5 +562,147 @@ public class PlaceControllerTest {
 
         verify(taskService, never()).createTask(any(TaskCreateRequestDTO.class), any(UUID.class), any(UUID.class));
     }
+
+    @Test
+    @DisplayName("updateAssignee: valid request with token -> 200 with the task, and the service gets the body, the place and task ids from the URL and the user id from the token")
+    void updateTaskAssignee_whenValidRequestAndWithToken_returns200AndTaskUpdated() throws Exception {
+
+        TaskResponseDTO res = new TaskResponseDTO(
+                TASK_ID,
+                TASK_TITLE,
+                TASK_DESCRIPTION,
+                TASK_STATUS, CREATED_AT,
+                new UserTaskDTO(ADMIN_ID.toString(), "admin"),
+                new UserTaskDTO(USER_ID.toString(), "user"));
+
+        when(taskService.updateAssignee(any(TaskUpdateAssigneeDTO.class), any(UUID.class), any(Long.class), any(UUID.class)))
+                .thenReturn(res);
+
+        mockMvc.perform(put("/places/{placeId}/tasks/{taskId}/assignee", PLACE_ID, TASK_ID)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(UPDATE_ASSIGNEE_REQUEST.formatted(USER_ID))
+                        .with(jwt().jwt(j -> j.subject(ADMIN_ID.toString()))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.assignedTo.id").value(USER_ID.toString()));
+
+        verify(taskService).updateAssignee(taskUpdateAssigneeDTO, PLACE_ID, TASK_ID, ADMIN_ID);
+    }
+
+    @Test
+    @DisplayName("updateAssignee: no token -> 401 and the service is not called")
+    void updateTaskAssignee_whenNoToken_returns401() throws Exception {
+
+        mockMvc.perform(put("/places/{placeId}/tasks/{taskId}/assignee", PLACE_ID, TASK_ID)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(UPDATE_ASSIGNEE_REQUEST.formatted(USER_ID)))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(taskService);
+    }
+
+    static Stream<Arguments> taskUpdateErrors() {
+        return Stream.of(
+                Arguments.of("Task not found, returns 404",
+                        DonezoError.TASK_NOT_FOUND,
+                        MockMvcResultMatchers.status().isNotFound(),
+                        "TASK_NOT_FOUND"),
+                Arguments.of("Task marked as completed, returns 409",
+                        DonezoError.TASK_ALREADY_COMPLETED,
+                        MockMvcResultMatchers.status().isConflict(),
+                        "TASK_ALREADY_COMPLETED"),
+                Arguments.of("Assignee not a member of the place, returns 400",
+                        DonezoError.MEMBERSHIP_ASSIGNEE_NOT_A_MEMBER,
+                        MockMvcResultMatchers.status().isBadRequest(),
+                        "MEMBERSHIP_ASSIGNEE_NOT_A_MEMBER"),
+                Arguments.of("Requesting user is not a member of the place or not an admin of the place or the place doesnt exist, returns 403",
+                        DonezoError.MEMBERSHIP_FORBIDDEN_ACTION,
+                        MockMvcResultMatchers.status().isForbidden(),
+                        "MEMBERSHIP_FORBIDDEN_ACTION")
+        );
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("taskUpdateErrors")
+    @DisplayName("updateAssignee: service rejects the request -> the error's status and code")
+    void updateTaskAssignee_whenBusinessError_returnsError(String label, DonezoError error, ResultMatcher status, String code) throws Exception {
+
+        when(taskService.updateAssignee(any(TaskUpdateAssigneeDTO.class), any(UUID.class), any(Long.class), any(UUID.class)))
+                .thenThrow(new DonezoException(error));
+
+        mockMvc.perform(put("/places/{placeId}/tasks/{taskId}/assignee", PLACE_ID, TASK_ID)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(UPDATE_ASSIGNEE_REQUEST.formatted(USER_ID))
+                        .with(jwt().jwt(j -> j.subject(ADMIN_ID.toString()))))
+                .andExpect(status)
+                .andExpect(jsonPath("$.code").value(code));
+
+    }
+
+    static Stream<Arguments> taskUpdateIssues() {
+        return Stream.of(
+                Arguments.of("AssignedToId field is missing",
+                        "{}",
+                        "VALIDATION_FAILED"),
+                Arguments.of("AssignedToId field is null",
+                        """
+                                {
+                                "assignedToId": null
+                                }
+                                """,
+                        "VALIDATION_FAILED"),
+                Arguments.of("Typo in the field name",
+                        """
+                                {
+                                "assignedTo": "41111111-1111-1111-1111-111111111111"
+                                }
+                                """,
+                        "VALIDATION_FAILED"),
+                Arguments.of("Assigned user id not an UUID",
+                        """
+                                {
+                                "assignedToId": "not-an-uuid"
+                                }
+                                """,
+                        "INVALID_REQUEST_BODY"),
+
+                Arguments.of("Malformed JSON",
+                        """
+                                {
+                                "assignedToId "malformed json",
+                                
+                                """,
+                        "INVALID_REQUEST_BODY")
+        );
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("taskUpdateIssues")
+    @DisplayName("updateAssignee: invalid or unreadable body -> 400 with VALIDATION_FAILED or INVALID_REQUEST_BODY and the service is not called")
+    void updateTaskAssignee_whenInvalidRequestBody_returns400(String label, String body, String error) throws Exception {
+
+        mockMvc.perform(put("/places/{placeId}/tasks/{taskId}/assignee", PLACE_ID, TASK_ID)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body)
+                        .with(jwt().jwt(j -> j.subject(ADMIN_ID.toString()))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(error));
+
+        verifyNoInteractions(taskService);
+    }
+
+    @Test
+    @DisplayName("updateAssignee: task id in the URL is not a number -> 400 INVALID_PARAMETER and the service is not called")
+    void updateTaskAssignee_whenTaskIdNotANumber_returns400() throws Exception {
+
+        mockMvc.perform(put("/places/{placeId}/tasks/{taskId}/assignee", PLACE_ID, "not-a-number")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(UPDATE_ASSIGNEE_REQUEST.formatted(USER_ID))
+                        .with(jwt().jwt(j -> j.subject(ADMIN_ID.toString()))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_PARAMETER"));
+
+        verifyNoInteractions(taskService);
+    }
+
 
 }

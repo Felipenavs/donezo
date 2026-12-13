@@ -22,7 +22,9 @@ public class PlaceController {
     private final TaskService taskService;
 
     @PostMapping()
-    public ResponseEntity<PlaceResponseDTO> createPlace(@RequestBody @Valid PlaceCreateRequestDTO request, @AuthenticationPrincipal Jwt jwt) {
+    public ResponseEntity<PlaceResponseDTO> createPlace(@RequestBody @Valid PlaceCreateRequestDTO request,
+                                                        @AuthenticationPrincipal Jwt jwt) {
+
         UUID userId = UUID.fromString(jwt.getSubject());
         PlaceResponseDTO res = placeService.createPlace(request, userId);
         return ResponseEntity.status(HttpStatus.CREATED).body(res);
@@ -30,8 +32,9 @@ public class PlaceController {
 
     @PostMapping("/{placeId}/tasks")
     public ResponseEntity<TaskResponseDTO> createTask(@RequestBody @Valid TaskCreateRequestDTO request,
-                                                            @PathVariable("placeId") UUID placeId,
-                                                            @AuthenticationPrincipal Jwt jwt) {
+                                                      @PathVariable("placeId") UUID placeId,
+                                                      @AuthenticationPrincipal Jwt jwt) {
+
         UUID userId = UUID.fromString(jwt.getSubject());
         TaskResponseDTO res = taskService.createTask(request, placeId, userId);
         return ResponseEntity.status(HttpStatus.CREATED).body(res);
