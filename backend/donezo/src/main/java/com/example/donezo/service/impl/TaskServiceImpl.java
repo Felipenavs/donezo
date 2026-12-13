@@ -73,7 +73,7 @@ public class TaskServiceImpl implements TaskService {
 
         //check the requesting user is a member of the place
         Membership adminMembership = membershipRepository
-                .findWithUserByUserIdAndPlaceId(userId, placeId)
+                .findByUserIdAndPlaceId(userId, placeId)
                 .orElseThrow(() -> new DonezoException(DonezoError.MEMBERSHIP_FORBIDDEN_ACTION));
 
         //check the requesting user is an Admin of the place
@@ -81,7 +81,7 @@ public class TaskServiceImpl implements TaskService {
             throw new DonezoException(DonezoError.MEMBERSHIP_FORBIDDEN_ACTION);
         }
 
-        Task task = taskRepository.findWithCreatedAndAssigneeByIdAndPlaceId(taskId, placeId)
+        Task task = taskRepository.findWithCreatorByIdAndPlaceId(taskId, placeId)
                 .orElseThrow(()-> new DonezoException(DonezoError.TASK_NOT_FOUND));
 
         //check task is not completed

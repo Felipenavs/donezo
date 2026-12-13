@@ -9,6 +9,6 @@ import java.util.UUID;
 
 public interface TaskRepository extends JpaRepository<Task, Long> {
 
-    @EntityGraph(attributePaths = {"createdBy", "assignedTo"})
-    Optional<Task> findWithCreatedAndAssigneeByIdAndPlaceId(Long taskId, UUID placeId);
+    @EntityGraph(attributePaths = {"createdBy"})
+    Optional<Task> findWithCreatorByIdAndPlaceId(Long taskId, UUID placeId);
 }

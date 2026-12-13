@@ -23,6 +23,8 @@ public interface MembershipRepository extends JpaRepository<Membership, UUID> {
 
     boolean existsByUserIdAndPlaceId(UUID userId, UUID placeId);
 
+    Optional<Membership> findByUserIdAndPlaceId(UUID userId, UUID placeId);
+
     @EntityGraph(attributePaths = {"user", "place"})
     Optional<Membership> findWithUserAndPlaceByUserIdAndPlaceId(UUID userId, UUID placeId);
 

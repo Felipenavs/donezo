@@ -271,10 +271,10 @@ public class TaskServiceImplTest {
     void updateAssignee_whenSuccess_updatesTaskAssignee() {
 
         //given
-        when(membershipRepository.findWithUserByUserIdAndPlaceId(ADMIN_ID, PLACE_ID))
+        when(membershipRepository.findByUserIdAndPlaceId(ADMIN_ID, PLACE_ID))
                 .thenReturn(Optional.of(adminMembership));
 
-        when(taskRepository.findWithCreatedAndAssigneeByIdAndPlaceId(TASK_ID, PLACE_ID))
+        when(taskRepository.findWithCreatorByIdAndPlaceId(TASK_ID, PLACE_ID))
                 .thenReturn(Optional.of(task));
 
         when(membershipRepository.findWithUserByUserIdAndPlaceId(MEMBER_2_ID, PLACE_ID))
@@ -301,7 +301,7 @@ public class TaskServiceImplTest {
     void updateAssignee_whenRequestingUserNotMember_throwsForbiddenAction() {
 
         //given
-        when(membershipRepository.findWithUserByUserIdAndPlaceId(ADMIN_ID, PLACE_ID))
+        when(membershipRepository.findByUserIdAndPlaceId(ADMIN_ID, PLACE_ID))
                 .thenReturn(Optional.empty());
 
         //when
@@ -310,7 +310,7 @@ public class TaskServiceImplTest {
 
         //then
         assertThat(ex.getError()).isEqualTo(DonezoError.MEMBERSHIP_FORBIDDEN_ACTION);
-        verify(membershipRepository).findWithUserByUserIdAndPlaceId(ADMIN_ID, PLACE_ID);
+        verify(membershipRepository).findByUserIdAndPlaceId(ADMIN_ID, PLACE_ID);
         verifyNoMoreInteractions(membershipRepository);
         verifyNoInteractions(taskRepository);
     }
@@ -320,7 +320,7 @@ public class TaskServiceImplTest {
     void updateAssignee_whenRequestingUserNotAdmin_throwsForbiddenAction() {
 
         //given
-        when(membershipRepository.findWithUserByUserIdAndPlaceId(MEMBER_ID, PLACE_ID))
+        when(membershipRepository.findByUserIdAndPlaceId(MEMBER_ID, PLACE_ID))
                 .thenReturn(Optional.of(memberMembership));
 
         //when
@@ -329,7 +329,7 @@ public class TaskServiceImplTest {
 
         //then
         assertThat(ex.getError()).isEqualTo(DonezoError.MEMBERSHIP_FORBIDDEN_ACTION);
-        verify(membershipRepository).findWithUserByUserIdAndPlaceId(MEMBER_ID, PLACE_ID);
+        verify(membershipRepository).findByUserIdAndPlaceId(MEMBER_ID, PLACE_ID);
         verifyNoMoreInteractions(membershipRepository);
         verifyNoInteractions(taskRepository);
     }
@@ -339,10 +339,10 @@ public class TaskServiceImplTest {
     void updateAssignee_whenTaskNotFound_throwsTaskNotFound() {
 
         //given
-        when(membershipRepository.findWithUserByUserIdAndPlaceId(ADMIN_ID, PLACE_ID))
+        when(membershipRepository.findByUserIdAndPlaceId(ADMIN_ID, PLACE_ID))
                 .thenReturn(Optional.of(adminMembership));
 
-        when(taskRepository.findWithCreatedAndAssigneeByIdAndPlaceId(TASK_ID, PLACE_ID))
+        when(taskRepository.findWithCreatorByIdAndPlaceId(TASK_ID, PLACE_ID))
                 .thenReturn(Optional.empty());
 
         //when
@@ -351,7 +351,7 @@ public class TaskServiceImplTest {
 
         //then
         assertThat(ex.getError()).isEqualTo(DonezoError.TASK_NOT_FOUND);
-        verify(membershipRepository).findWithUserByUserIdAndPlaceId(ADMIN_ID, PLACE_ID);
+        verify(membershipRepository).findByUserIdAndPlaceId(ADMIN_ID, PLACE_ID);
         verifyNoMoreInteractions(membershipRepository);
     }
 
@@ -361,10 +361,10 @@ public class TaskServiceImplTest {
 
         //given
         task.setStatus(TaskStatus.COMPLETED);
-        when(membershipRepository.findWithUserByUserIdAndPlaceId(ADMIN_ID, PLACE_ID))
+        when(membershipRepository.findByUserIdAndPlaceId(ADMIN_ID, PLACE_ID))
                 .thenReturn(Optional.of(adminMembership));
 
-        when(taskRepository.findWithCreatedAndAssigneeByIdAndPlaceId(TASK_ID, PLACE_ID))
+        when(taskRepository.findWithCreatorByIdAndPlaceId(TASK_ID, PLACE_ID))
                 .thenReturn(Optional.of(task));
 
         //when
@@ -374,7 +374,7 @@ public class TaskServiceImplTest {
         //then
         assertThat(ex.getError()).isEqualTo(DonezoError.TASK_ALREADY_COMPLETED);
         assertThat(task.getAssignedTo()).isSameAs(memberMembership.getUser());
-        verify(membershipRepository).findWithUserByUserIdAndPlaceId(ADMIN_ID, PLACE_ID);
+        verify(membershipRepository).findByUserIdAndPlaceId(ADMIN_ID, PLACE_ID);
         verifyNoMoreInteractions(membershipRepository);
     }
 
@@ -383,10 +383,10 @@ public class TaskServiceImplTest {
     void updateAssignee_whenAssigneeNotMember_throwsAssigneeNotMember() {
 
         //given
-        when(membershipRepository.findWithUserByUserIdAndPlaceId(ADMIN_ID, PLACE_ID))
+        when(membershipRepository.findByUserIdAndPlaceId(ADMIN_ID, PLACE_ID))
                 .thenReturn(Optional.of(adminMembership));
 
-        when(taskRepository.findWithCreatedAndAssigneeByIdAndPlaceId(TASK_ID, PLACE_ID))
+        when(taskRepository.findWithCreatorByIdAndPlaceId(TASK_ID, PLACE_ID))
                 .thenReturn(Optional.of(task));
 
         when(membershipRepository.findWithUserByUserIdAndPlaceId(MEMBER_2_ID, PLACE_ID))
@@ -399,8 +399,4 @@ public class TaskServiceImplTest {
         assertThat(ex.getError()).isEqualTo(DonezoError.MEMBERSHIP_ASSIGNEE_NOT_A_MEMBER);
         assertThat(task.getAssignedTo()).isSameAs(memberMembership.getUser());
     }
-
-
-
-
 }
