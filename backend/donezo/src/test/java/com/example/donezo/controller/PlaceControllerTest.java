@@ -39,9 +39,7 @@ import static org.hamcrest.Matchers.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(controllers = PlaceController.class)
@@ -704,5 +702,62 @@ public class PlaceControllerTest {
         verifyNoInteractions(taskService);
     }
 
+    @Test
+    @DisplayName("unassignTask: valid request with token -> 200 with assignedTo as null, and the service gets the place and task ids from the URL and the user id from the token")
+    void unassignTask_whenSuccess_returns200AndTaskUnassigned() throws Exception {
 
+        //given
+        when(taskService.unassignTask(any(UUID.class), any(Long.class), any(UUID.class)))
+                .thenReturn(taskResponseWithNoAssigneeDTO);
+
+        //when + then
+        mockMvc.perform(delete("/places/{placeId}/tasks/{taskId}/assignee", PLACE_ID, TASK_ID)
+                        .with(jwt().jwt(j -> j.subject(ADMIN_ID.toString()))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.assignedTo").value(nullValue()));
+
+        verify(taskService).unassignTask(PLACE_ID, TASK_ID, ADMIN_ID);
+    }
+
+    @Test
+    @DisplayName("unassignTask: no token -> 401 and the service is not called")
+    void unassignTask_whenNoToken_returns401() throws Exception {
+
+        // given, when + then
+        mockMvc.perform(delete("/places/{placeId}/tasks/{taskId}/assignee", PLACE_ID, TASK_ID))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(taskService);
+    }
+
+    static Stream<Arguments> unassignTaskErrors() {
+        return Stream.of(
+                Arguments.of("Task not found, returns 404",
+                        DonezoError.TASK_NOT_FOUND,
+                        MockMvcResultMatchers.status().isNotFound(),
+                        "TASK_NOT_FOUND"),
+                Arguments.of("Task marked as completed, returns 409",
+                        DonezoError.TASK_ALREADY_COMPLETED,
+                        MockMvcResultMatchers.status().isConflict(),
+                        "TASK_ALREADY_COMPLETED"),
+                Arguments.of("Requesting user is not a member of the place or not an admin of the place or the place doesnt exist, returns 403",
+                        DonezoError.MEMBERSHIP_FORBIDDEN_ACTION,
+                        MockMvcResultMatchers.status().isForbidden(),
+                        "MEMBERSHIP_FORBIDDEN_ACTION")
+        );
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("unassignTaskErrors")
+    @DisplayName("unassignTask: service rejects the request -> the error's status and code")
+    void unassignTask_whenBusinessError_returnsError(String label, DonezoError error, ResultMatcher status, String code) throws Exception {
+
+        when(taskService.unassignTask(any(UUID.class), any(Long.class), any(UUID.class)))
+                .thenThrow(new DonezoException(error));
+
+        mockMvc.perform(delete("/places/{placeId}/tasks/{taskId}/assignee", PLACE_ID, TASK_ID)
+                        .with(jwt().jwt(j -> j.subject(ADMIN_ID.toString()))))
+                .andExpect(status)
+                .andExpect(jsonPath("$.code").value(code));
+    }
 }
