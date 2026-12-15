@@ -105,7 +105,7 @@ public class DonezoExceptionHandler extends ResponseEntityExceptionHandler {
         return ResponseEntity.status(status).headers(headers).body(problem);
     }
 
-    // Invalid or unreadable request body
+    // Type mismatch
     @Override
     protected ResponseEntity<Object> handleTypeMismatch(
             TypeMismatchException ex,
