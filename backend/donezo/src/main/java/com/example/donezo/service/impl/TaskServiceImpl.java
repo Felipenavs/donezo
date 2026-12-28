@@ -3,6 +3,7 @@ package com.example.donezo.service.impl;
 import com.example.donezo.dto.TaskCreateRequestDTO;
 import com.example.donezo.dto.TaskResponseDTO;
 import com.example.donezo.dto.TaskUpdateAssigneeDTO;
+import com.example.donezo.dto.TaskUpdateStatusDTO;
 import com.example.donezo.entity.DonezoUser;
 import com.example.donezo.entity.Membership;
 import com.example.donezo.entity.Task;
@@ -121,6 +122,27 @@ public class TaskServiceImpl implements TaskService {
         }
 
         task.setAssignedTo(null);
+        return TaskMapper.fromEntityToResponseDTO(task);
+    }
+
+    @Override
+    @Transactional
+    public TaskResponseDTO updateStatus(TaskUpdateStatusDTO request, UUID placeId, Long taskId, UUID userId) {
+
+        Membership userMembership = membershipRepository.findByUserIdAndPlaceId(userId, placeId)
+                .orElseThrow(()-> new DonezoException(DonezoError.MEMBERSHIP_FORBIDDEN_ACTION));
+
+        Task task = taskRepository.findWithCreatorAndAssigneeByIdAndPlaceId(taskId, placeId)
+                .orElseThrow(()-> new DonezoException(DonezoError.TASK_NOT_FOUND));
+
+        boolean isAdmin = userMembership.getRole() == MembershipRole.ADMIN;
+        boolean isAssignee = task.getAssignedTo() != null && task.getAssignedTo().getId().equals(userId);
+
+        if(!isAdmin && !isAssignee){
+            throw new DonezoException(DonezoError.MEMBERSHIP_FORBIDDEN_ACTION);
+        }
+
+        task.setStatus(request.status());
         return TaskMapper.fromEntityToResponseDTO(task);
     }
 }

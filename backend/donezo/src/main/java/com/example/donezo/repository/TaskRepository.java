@@ -11,4 +11,7 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
 
     @EntityGraph(attributePaths = {"createdBy"})
     Optional<Task> findWithCreatorByIdAndPlaceId(Long taskId, UUID placeId);
+
+    @EntityGraph(attributePaths = {"createdBy", "assignedTo"})
+    Optional<Task> findWithCreatorAndAssigneeByIdAndPlaceId(Long taskId, UUID placeId);
 }
