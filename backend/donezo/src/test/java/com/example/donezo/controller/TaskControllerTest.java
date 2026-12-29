@@ -1,10 +1,7 @@
 package com.example.donezo.controller;
 
 import com.example.donezo.config.SecurityConfig;
-import com.example.donezo.dto.TaskCreateRequestDTO;
-import com.example.donezo.dto.TaskResponseDTO;
-import com.example.donezo.dto.TaskUpdateAssigneeDTO;
-import com.example.donezo.dto.UserTaskDTO;
+import com.example.donezo.dto.*;
 import com.example.donezo.entity.DonezoUser;
 import com.example.donezo.entity.enums.TaskStatus;
 import com.example.donezo.exception.DonezoException;
@@ -38,6 +35,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -90,6 +88,12 @@ public class TaskControllerTest {
     private static final String UPDATE_ASSIGNEE_REQUEST = """
             {
             "assignedToId": "%s"
+            }
+            """;
+
+    private static final String UPDATE_TASK_STATUS_REQUEST = """
+            {
+            "status": "%s"
             }
             """;
 
@@ -546,6 +550,147 @@ public class TaskControllerTest {
                 .thenThrow(new DonezoException(error));
 
         mockMvc.perform(delete("/places/{placeId}/tasks/{taskId}/assignee", PLACE_ID, TASK_ID)
+                        .with(jwt().jwt(j -> j.subject(ADMIN_ID.toString()))))
+                .andExpect(status)
+                .andExpect(jsonPath("$.code").value(code));
+    }
+
+    @Test
+    @DisplayName("updateStatus: valid request with token -> 200 with the task, and the service gets the body, the place and task ids from the URL and the user id from the token")
+    void updateStatus_whenValidRequestAndWithToken_returns200AndTaskUpdated() throws Exception{
+
+        TaskUpdateStatusDTO req = new TaskUpdateStatusDTO(TaskStatus.COMPLETED);
+        TaskResponseDTO res = new TaskResponseDTO(TASK_ID, TASK_TITLE, TASK_DESCRIPTION, TaskStatus.COMPLETED, CREATED_AT, null, null);
+        when(taskService.updateStatus(req, PLACE_ID, TASK_ID, MEMBER_ID))
+                .thenReturn(res);
+
+        mockMvc.perform(put("/places/{placeId}/tasks/{taskId}/status", PLACE_ID, TASK_ID)
+                .with(jwt().jwt(j -> j.subject(MEMBER_ID.toString())))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(UPDATE_TASK_STATUS_REQUEST.formatted(TaskStatus.COMPLETED)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(TASK_ID))
+                .andExpect(jsonPath("$.title").value(TASK_TITLE))
+                .andExpect(jsonPath("$.description").value(TASK_DESCRIPTION))
+                .andExpect(jsonPath("$.status").value("COMPLETED"));
+    }
+
+    @Test
+    @DisplayName("updateStatus: no token -> 401 and the service is not called")
+    void updateStatus_whenNoToken_returns401() throws Exception{
+
+        mockMvc.perform(put("/places/{placeId}/tasks/{taskId}/status", PLACE_ID, TASK_ID)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(UPDATE_TASK_STATUS_REQUEST.formatted(TaskStatus.COMPLETED)))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(taskService);
+    }
+
+    @Test
+    @DisplayName("updateStatus: task id in the URL is not a number -> 400 INVALID_PARAMETER and the service is not called")
+    void updateStatus_whenTaskIdNotANumber_returns400() throws Exception{
+
+        mockMvc.perform(put("/places/{placeId}/tasks/{taskId}/status", PLACE_ID, "not-a-number")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(UPDATE_TASK_STATUS_REQUEST.formatted(TaskStatus.COMPLETED))
+                        .with(jwt().jwt(j->j.subject(ADMIN_ID.toString()))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_PARAMETER"));
+
+        verifyNoInteractions(taskService);
+    }
+
+    @Test
+    @DisplayName("updateStatus: place id in the URL is not a UUID -> 400 INVALID_PARAMETER and the service is not called")
+    void updateStatus_whenPlaceIdNotAUuid_returns400() throws Exception{
+
+        mockMvc.perform(put("/places/{placeId}/tasks/{taskId}/status", "not-an-uuid", TASK_ID)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(UPDATE_TASK_STATUS_REQUEST.formatted(TaskStatus.COMPLETED))
+                        .with(jwt().jwt(j->j.subject(ADMIN_ID.toString()))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_PARAMETER"));
+
+        verifyNoInteractions(taskService);
+    }
+
+    static Stream<Arguments> updateTaskStatusIssues() {
+        return Stream.of(
+                Arguments.of("status field is missing",
+                        "{}",
+                        "VALIDATION_FAILED"),
+                Arguments.of("status field is null",
+                        """
+                                {
+                                "status": null
+                                }
+                                """,
+                        "VALIDATION_FAILED"),
+                Arguments.of("Typo in the field name",
+                        """
+                                {
+                                "stat": "COMPLETED"
+                                }
+                                """,
+                        "VALIDATION_FAILED"),
+                Arguments.of("Status is not a valid value",
+                        """
+                                {
+                                "status": "not-a-real-task-status"
+                                }
+                                """,
+                        "INVALID_REQUEST_BODY"),
+
+                Arguments.of("Malformed JSON",
+                        """
+                                {
+                                "status "malformed json",
+                                
+                                """,
+                        "INVALID_REQUEST_BODY")
+        );
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("updateTaskStatusIssues")
+    @DisplayName("updateStatus: invalid or unreadable body -> 400 with VALIDATION_FAILED or INVALID_REQUEST_BODY and the service is not called")
+    void updateStatus_whenInvalidRequestBody_returns400(String label, String body, String error) throws Exception {
+
+        mockMvc.perform(put("/places/{placeId}/tasks/{taskId}/status", PLACE_ID, TASK_ID)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body)
+                        .with(jwt().jwt(j -> j.subject(ADMIN_ID.toString()))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(error));
+
+        verifyNoInteractions(taskService);
+    }
+
+    static Stream<Arguments> updateTaskStatusErrors() {
+        return Stream.of(
+                Arguments.of("Task not found, returns 404",
+                        DonezoError.TASK_NOT_FOUND,
+                        MockMvcResultMatchers.status().isNotFound(),
+                        "TASK_NOT_FOUND"),
+                Arguments.of("Requesting user is not the assignee or an admin of the place, returns 403",
+                        DonezoError.MEMBERSHIP_FORBIDDEN_ACTION,
+                        MockMvcResultMatchers.status().isForbidden(),
+                        "MEMBERSHIP_FORBIDDEN_ACTION")
+        );
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("updateTaskStatusErrors")
+    @DisplayName("updateStatus: service rejects the request -> the error's status and code")
+    void updateStatus_whenBusinessError_returnsError(String label, DonezoError error, ResultMatcher status, String code) throws Exception {
+
+        when(taskService.updateStatus(any(TaskUpdateStatusDTO.class), any(UUID.class), any(Long.class), any(UUID.class)))
+                .thenThrow(new DonezoException(error));
+
+        mockMvc.perform(put("/places/{placeId}/tasks/{taskId}/status", PLACE_ID, TASK_ID)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(UPDATE_TASK_STATUS_REQUEST.formatted(TaskStatus.COMPLETED))
                         .with(jwt().jwt(j -> j.subject(ADMIN_ID.toString()))))
                 .andExpect(status)
                 .andExpect(jsonPath("$.code").value(code));

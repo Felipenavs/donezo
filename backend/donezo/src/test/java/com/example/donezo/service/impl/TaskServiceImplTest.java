@@ -533,6 +533,7 @@ public class TaskServiceImplTest {
 
 
     @Test
+    @DisplayName("updateStatus: assignee marks the task COMPLETED -> status is COMPLETED on the task and in the response")
     void updateStatus_whenAssigneeMarksTaskCompleted_updatesTaskStatus(){
 
         //given
@@ -556,6 +557,7 @@ public class TaskServiceImplTest {
     }
 
     @Test
+    @DisplayName("updateStatus: admin marks a task assigned to someone else COMPLETED -> status is COMPLETED on the task and in the response")
     void updateStatus_whenAdminMarksTaskCompleted_updatesTaskStatus(){
 
         //given
@@ -580,6 +582,7 @@ public class TaskServiceImplTest {
     }
 
     @Test
+    @DisplayName("updateStatus: COMPLETED task set back to TODO -> the task is reopened")
     void updateStatus_whenTaskIsReopened_updatesTaskStatus(){
 
         //given
@@ -604,6 +607,7 @@ public class TaskServiceImplTest {
     }
 
     @Test
+    @DisplayName("updateStatus: requesting user not a member (or place does not exist) -> MEMBERSHIP_FORBIDDEN_ACTION and the task is never loaded")
     void updateStatus_whenNotAMemberOfPlace_throwsForbiddenAction(){
 
         //given
@@ -619,6 +623,7 @@ public class TaskServiceImplTest {
     }
 
     @Test
+    @DisplayName("updateStatus: requesting user is a MEMBER but not the assignee -> MEMBERSHIP_FORBIDDEN_ACTION and the status is unchanged")
     void updateStatus_whenNotAssigneeOrAdmin_throwsForbiddenAction(){
 
         //given
@@ -639,6 +644,7 @@ public class TaskServiceImplTest {
     }
 
     @Test
+    @DisplayName("updateStatus: task not found in the place -> TASK_NOT_FOUND")
     void updateStatus_whenTaskNotFound_throwsTaskNotFound(){
 
         //given
@@ -657,6 +663,7 @@ public class TaskServiceImplTest {
     }
 
     @Test
+    @DisplayName("updateStatus: task is unassigned and requesting user is a MEMBER -> MEMBERSHIP_FORBIDDEN_ACTION and the status is unchanged")
     void updateStatus_whenAssigneeIsNullAndRequestedByRegularMember_throwsForbiddenAction(){
 
         //given
