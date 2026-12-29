@@ -582,6 +582,27 @@ public class TaskServiceImplTest {
     }
 
     @Test
+    void updateStatus_whenStatusIsUnchanged_succeedsAndKeepsStatus(){
+
+        //given
+        TaskUpdateStatusDTO req = new TaskUpdateStatusDTO(TaskStatus.TODO);
+        assertThat(task.getStatus()).isEqualTo(req.status());
+        when(membershipRepository.findByUserIdAndPlaceId(ADMIN_ID, PLACE_ID))
+                .thenReturn(Optional.of(adminMembership));
+        when(taskRepository.findWithCreatorAndAssigneeByIdAndPlaceId(TASK_ID, PLACE_ID))
+                .thenReturn(Optional.of(task));
+
+        //when
+        TaskResponseDTO res = taskService.updateStatus(req, PLACE_ID, TASK_ID, ADMIN_ID);
+
+        //then
+        assertThat(res.id()).isEqualTo(TASK_ID);
+        assertThat(res.title()).isEqualTo(TASK_TITLE);
+        assertThat(task.getStatus()).isEqualTo(TASK_STATUS);
+        assertThat(res.status()).isEqualTo(TaskStatus.TODO);
+    }
+
+    @Test
     @DisplayName("updateStatus: COMPLETED task set back to TODO -> the task is reopened")
     void updateStatus_whenTaskIsReopened_updatesTaskStatus(){
 
@@ -681,6 +702,4 @@ public class TaskServiceImplTest {
         assertThat(ex.getError()).isEqualTo(DonezoError.MEMBERSHIP_FORBIDDEN_ACTION);
         assertThat(task.getStatus()).isEqualTo(TASK_STATUS);
     }
-
-
 }
