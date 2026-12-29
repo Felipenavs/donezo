@@ -1,7 +1,9 @@
 package com.example.donezo.service.impl;
 
 import com.example.donezo.dto.TaskCreateRequestDTO;
+import com.example.donezo.dto.TaskResponseDTO;
 import com.example.donezo.dto.TaskUpdateAssigneeDTO;
+import com.example.donezo.dto.TaskUpdateStatusDTO;
 import com.example.donezo.entity.DonezoUser;
 import com.example.donezo.entity.Membership;
 import com.example.donezo.entity.Place;
@@ -528,4 +530,150 @@ public class TaskServiceImplTest {
         assertThat(ex.getError()).isEqualTo(DonezoError.TASK_ALREADY_COMPLETED);
         assertThat(task.getAssignedTo()).isSameAs(memberMembership.getUser());
     }
+
+
+    @Test
+    void updateStatus_whenAssigneeMarksTaskCompleted_updatesTaskStatus(){
+
+        //given
+        TaskUpdateStatusDTO req = new TaskUpdateStatusDTO(TaskStatus.COMPLETED);
+        assertThat(task.getStatus()).isNotEqualTo(req.status());
+        when(membershipRepository.findByUserIdAndPlaceId(MEMBER_ID, PLACE_ID))
+                .thenReturn(Optional.of(memberMembership));
+        when(taskRepository.findWithCreatorAndAssigneeByIdAndPlaceId(TASK_ID, PLACE_ID))
+                .thenReturn(Optional.of(task));
+
+        //when
+        TaskResponseDTO res = taskService.updateStatus(req, PLACE_ID, TASK_ID, MEMBER_ID);
+
+        //then
+        assertThat(res.id()).isEqualTo(TASK_ID);
+        assertThat(res.title()).isEqualTo(TASK_TITLE);
+        assertThat(res.status()).isEqualTo(req.status());
+        assertThat(task.getStatus()).isEqualTo(req.status());
+        assertThat(task.getDescription()).isEqualTo(TASK_DESCRIPTION);
+        assertThat(res.description()).isEqualTo(TASK_DESCRIPTION);
+    }
+
+    @Test
+    void updateStatus_whenAdminMarksTaskCompleted_updatesTaskStatus(){
+
+        //given
+        TaskUpdateStatusDTO req = new TaskUpdateStatusDTO(TaskStatus.COMPLETED);
+        assertThat(task.getStatus()).isNotEqualTo(req.status());
+        assertThat(task.getAssignedTo().getId()).isNotEqualTo(ADMIN_ID);
+        when(membershipRepository.findByUserIdAndPlaceId(ADMIN_ID, PLACE_ID))
+                .thenReturn(Optional.of(adminMembership));
+        when(taskRepository.findWithCreatorAndAssigneeByIdAndPlaceId(TASK_ID, PLACE_ID))
+                .thenReturn(Optional.of(task));
+
+        //when
+        TaskResponseDTO res = taskService.updateStatus(req, PLACE_ID, TASK_ID, ADMIN_ID);
+
+        //then
+        assertThat(res.id()).isEqualTo(TASK_ID);
+        assertThat(res.title()).isEqualTo(TASK_TITLE);
+        assertThat(res.status()).isEqualTo(req.status());
+        assertThat(task.getStatus()).isEqualTo(req.status());
+        assertThat(task.getDescription()).isEqualTo(TASK_DESCRIPTION);
+        assertThat(res.description()).isEqualTo(TASK_DESCRIPTION);
+    }
+
+    @Test
+    void updateStatus_whenTaskIsReopened_updatesTaskStatus(){
+
+        //given
+        task.setStatus(TaskStatus.COMPLETED);
+        TaskUpdateStatusDTO req = new TaskUpdateStatusDTO(TaskStatus.TODO);
+        assertThat(task.getStatus()).isNotEqualTo(req.status());
+        when(membershipRepository.findByUserIdAndPlaceId(ADMIN_ID, PLACE_ID))
+                .thenReturn(Optional.of(adminMembership));
+        when(taskRepository.findWithCreatorAndAssigneeByIdAndPlaceId(TASK_ID, PLACE_ID))
+                .thenReturn(Optional.of(task));
+
+        //when
+        TaskResponseDTO res = taskService.updateStatus(req, PLACE_ID, TASK_ID, ADMIN_ID);
+
+        //then
+        assertThat(res.id()).isEqualTo(TASK_ID);
+        assertThat(res.title()).isEqualTo(TASK_TITLE);
+        assertThat(res.status()).isEqualTo(req.status());
+        assertThat(task.getStatus()).isEqualTo(req.status());
+        assertThat(task.getDescription()).isEqualTo(TASK_DESCRIPTION);
+        assertThat(res.description()).isEqualTo(TASK_DESCRIPTION);
+    }
+
+    @Test
+    void updateStatus_whenNotAMemberOfPlace_throwsForbiddenAction(){
+
+        //given
+        TaskUpdateStatusDTO req = new TaskUpdateStatusDTO(TaskStatus.COMPLETED);
+        when(membershipRepository.findByUserIdAndPlaceId(MEMBER_ID, PLACE_ID))
+                .thenReturn(Optional.empty());
+
+        DonezoException ex = assertThrows(DonezoException.class,
+                () -> taskService.updateStatus(req, PLACE_ID, TASK_ID, MEMBER_ID));
+
+        assertThat(ex.getError()).isEqualTo(DonezoError.MEMBERSHIP_FORBIDDEN_ACTION);
+        verifyNoInteractions(taskRepository);
+    }
+
+    @Test
+    void updateStatus_whenNotAssigneeOrAdmin_throwsForbiddenAction(){
+
+        //given
+        TaskUpdateStatusDTO req = new TaskUpdateStatusDTO(TaskStatus.COMPLETED);
+        assertThat(task.getStatus()).isNotEqualTo(req.status());
+        when(membershipRepository.findByUserIdAndPlaceId(MEMBER_2_ID, PLACE_ID))
+                .thenReturn(Optional.of(member2Membership));
+        when(taskRepository.findWithCreatorAndAssigneeByIdAndPlaceId(TASK_ID, PLACE_ID))
+                .thenReturn(Optional.of(task));
+
+        //when
+        DonezoException ex = assertThrows(DonezoException.class,
+                ()-> taskService.updateStatus(req, PLACE_ID, TASK_ID, MEMBER_2_ID));
+
+        //then
+        assertThat(ex.getError()).isEqualTo(DonezoError.MEMBERSHIP_FORBIDDEN_ACTION);
+        assertThat(task.getStatus()).isEqualTo(TASK_STATUS);
+    }
+
+    @Test
+    void updateStatus_whenTaskNotFound_throwsTaskNotFound(){
+
+        //given
+        TaskUpdateStatusDTO req = new TaskUpdateStatusDTO(TaskStatus.COMPLETED);
+        when(membershipRepository.findByUserIdAndPlaceId(MEMBER_ID, PLACE_ID))
+                .thenReturn(Optional.of(memberMembership));
+        when(taskRepository.findWithCreatorAndAssigneeByIdAndPlaceId(TASK_ID, PLACE_ID))
+                .thenReturn(Optional.empty());
+
+        //when
+        DonezoException ex = assertThrows(DonezoException.class,
+                () -> taskService.updateStatus(req, PLACE_ID, TASK_ID, MEMBER_ID));
+
+        //then
+        assertThat(ex.getError()).isEqualTo(DonezoError.TASK_NOT_FOUND);
+    }
+
+    @Test
+    void updateStatus_whenAssigneeIsNullAndRequestedByRegularMember_throwsForbiddenAction(){
+
+        //given
+        task.setAssignedTo(null);
+        TaskUpdateStatusDTO req = new TaskUpdateStatusDTO(TaskStatus.COMPLETED);
+        assertThat(task.getStatus()).isNotEqualTo(req.status());
+        when(membershipRepository.findByUserIdAndPlaceId(MEMBER_ID, PLACE_ID))
+                .thenReturn(Optional.of(memberMembership));
+        when(taskRepository.findWithCreatorAndAssigneeByIdAndPlaceId(TASK_ID,PLACE_ID))
+                .thenReturn(Optional.of(task));
+
+        DonezoException ex = assertThrows(DonezoException.class,
+                () -> taskService.updateStatus(req, PLACE_ID, TASK_ID, MEMBER_ID));
+
+        assertThat(ex.getError()).isEqualTo(DonezoError.MEMBERSHIP_FORBIDDEN_ACTION);
+        assertThat(task.getStatus()).isEqualTo(TASK_STATUS);
+    }
+
+
 }
