@@ -1,6 +1,7 @@
 package com.example.donezo.service.impl;
 
 import com.example.donezo.dto.MembershipCreateRequestDTO;
+import com.example.donezo.dto.PlaceWithRoleDTO;
 import com.example.donezo.entity.DonezoUser;
 import com.example.donezo.entity.Membership;
 import com.example.donezo.entity.Place;
@@ -21,6 +22,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -67,7 +69,6 @@ public class MembershipServiceImplTest {
         ReflectionTestUtils.setField(place, "id", PLACE_ID);
 
         createRequest = new MembershipCreateRequestDTO(INVITE_CODE);
-
     }
 
     @Test
@@ -158,5 +159,47 @@ public class MembershipServiceImplTest {
         assertThat(ex.getCause()).isSameAs(dbError);
         assertThat(ex.getError()).isEqualTo(DonezoError.MEMBERSHIP_USER_IS_ALREADY_A_MEMBER);
         verify(membershipRepository).saveAndFlush(any(Membership.class));
+    }
+
+    @Test
+    @DisplayName("getPlacesWithRole: user belongs to no places -> returns an empty list")
+    void getPlacesWithRole_whenUserNotAMemberOfAnyPlace_returnsEmptyList(){
+        //given
+        when(membershipRepository.findAllWithPlaceByUserIdOrderByPlaceNameAscPlaceIdAsc(USER_ID))
+                .thenReturn(List.of());
+
+        //when
+        List<PlaceWithRoleDTO> res = membershipService.getPlacesWithRole(USER_ID);
+
+        //then
+        assertThat(res).isEmpty();
+    }
+
+    @Test
+    @DisplayName("getPlacesWithRole: user belongs to two places -> returns each place's id, name and the user's role, in the repository's order")
+    void getPlacesWithRole_whenUserIsMemberOfPlaces_returnsPlacesWithRole(){
+        //given
+        final String place2Name = "CASA2";
+        final UUID place2Id = UUID.fromString("31111111-1111-1111-1111-111111111111");
+        Place place2 = new Place();
+        place2.setName(place2Name);
+        ReflectionTestUtils.setField(place2, "id", place2Id);
+        Membership m1 = Membership.createMembership(place,user, MembershipRole.MEMBER);
+        Membership m2 = Membership.createMembership(place2, user, MembershipRole.ADMIN);
+
+        when(membershipRepository.findAllWithPlaceByUserIdOrderByPlaceNameAscPlaceIdAsc(USER_ID))
+                .thenReturn(List.of(m1, m2));
+
+        //when
+        List<PlaceWithRoleDTO> res = membershipService.getPlacesWithRole(USER_ID);
+
+        //then
+        assertThat(res).hasSize(2);
+        assertThat(res.getFirst().id()).isEqualTo(PLACE_ID);
+        assertThat(res.getFirst().name()).isEqualTo(PLACE_NAME);
+        assertThat(res.getFirst().userRole()).isEqualTo(MembershipRole.MEMBER);
+        assertThat(res.get(1).id()).isEqualTo(place2Id);
+        assertThat(res.get(1).name()).isEqualTo(place2Name);
+        assertThat(res.get(1).userRole()).isEqualTo(MembershipRole.ADMIN);
     }
 }
