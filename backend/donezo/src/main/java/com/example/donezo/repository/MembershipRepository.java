@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -30,4 +31,7 @@ public interface MembershipRepository extends JpaRepository<Membership, UUID> {
 
     @EntityGraph(attributePaths = {"user"})
     Optional<Membership> findWithUserByUserIdAndPlaceId(UUID userId, UUID placeId);
+
+    @EntityGraph(attributePaths = {"place"})
+    List<Membership> findAllWithPlaceByUserIdOrderByPlaceNameAscPlaceIdAsc(UUID userId);
 }

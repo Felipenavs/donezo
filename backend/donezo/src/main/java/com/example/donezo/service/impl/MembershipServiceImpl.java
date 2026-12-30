@@ -2,12 +2,14 @@ package com.example.donezo.service.impl;
 
 import com.example.donezo.dto.MembershipCreateRequestDTO;
 import com.example.donezo.dto.MembershipCreateResponseDTO;
+import com.example.donezo.dto.PlaceWithRoleDTO;
 import com.example.donezo.entity.Membership;
 import com.example.donezo.entity.DonezoUser;
 import com.example.donezo.entity.Place;
 import com.example.donezo.entity.enums.MembershipRole;
 import com.example.donezo.exception.DonezoException;
 import com.example.donezo.exception.enums.DonezoError;
+import com.example.donezo.mapper.PlaceMapper;
 import com.example.donezo.repository.DonezoUserRepository;
 import com.example.donezo.repository.MembershipRepository;
 import com.example.donezo.repository.PlaceRepository;
@@ -17,6 +19,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -54,5 +57,16 @@ public class MembershipServiceImpl implements MembershipService {
         }
 
         return new MembershipCreateResponseDTO(place.getId().toString(), place.getName());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PlaceWithRoleDTO> getPlacesWithRole(UUID userId) {
+        List<Membership> memberships = membershipRepository.findAllWithPlaceByUserIdOrderByPlaceNameAscPlaceIdAsc(userId);
+
+        return memberships
+                .stream()
+                .map(PlaceMapper::fromMembershipToPlaceWithRoleDTO)
+                .toList();
     }
 }

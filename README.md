@@ -7,7 +7,7 @@ Donezo is a mobile app for people who share a place. Everyone can see who is res
 ## How it works
 
 1. Sign up and log in.
-2. Create a place. The creator becomes its admin. A user can't create a place with the same name, ignoring case, as a place they already belong to.
+2. Create a place. The creator becomes its admin. A user can't create a place with the same name, ignoring case, as a place they already belong to. Still to decide: whether the first letter of the name is capitalized when the place is created.
 3. Other people join a place with an invite code.
 4. The admin creates a task and assigns it to a member. The admin can reassign or unassign it until it is done.
 5. The assigned member or the admin marks the task done. Either of them can reopen it if it was marked done by mistake.
@@ -58,13 +58,15 @@ export JWT_SECRET='paste-it-here'
 
 ## Roadmap
 
-These features come after version 1, in build order:
+These features come after version 1. They are not necessarily listed in build order.
 
-1. Notifications when tasks change.
-2. Members can claim an unassigned task that is open to claim.
-3. Automatic assignment by rotation.
-4. AI task drafting: a free-text message becomes draft tasks the admin approves.
-5. An assistant role the admin can promote members to.
-6. Recurring tasks, due dates and email invites.
-7. The admin can regenerate a place's invite code, for example after it leaks.
-8. Join requests: the admin chooses whether new members join automatically or wait for approval.
+- Notifications when tasks change.
+- Members can claim an unassigned task that is open to claim.
+- Automatic assignment by rotation.
+- AI task drafting: a free-text message becomes draft tasks the admin approves.
+- An assistant role the admin can promote members to.
+- Recurring tasks, due dates and email invites.
+- The admin can see a place's invite code again after creating the place. In version 1, the code is only returned when the place is created.
+- The admin can regenerate a place's invite code, for example after it leaks.
+- Join requests: the admin chooses whether new members join automatically or wait for approval.
+- Place aliases: each user can give a place their own name, for example to tell apart two places with the same name. The list of a user's places is then sorted by alias.
